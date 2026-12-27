@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Your groups</h1>
+<form method="post" action="{{ url_for('create_group') }}" class="row">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <input name="name" placeholder="Trip to Sibiu" aria-label="Group name" maxlength="60" required>
+  <button>Create group</button>
+</form>
+<ul class="list">
+  {% for g in groups %}
+    <li><a href="{{ url_for('show_group', group_id=g.id) }}">{{ g.name }}</a></li>
+  {% else %}
+    <li>No groups yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }} · splitfair{% endblock %}
+{% block content %}
+<h1>{{ group.name }}</h1>
+
+<section>
+  <h2>People</h2>
+  <form method="post" action="{{ url_for('add_member', group_id=group.id) }}" class="row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input name="name" placeholder="Name" aria-label="Name" maxlength="30" required>
+    <button>Add person</button>
+  </form>
+  <ul class="list">
+    {% for m in members %}
+      <li><span>{{ m.name }}</span>
+        <span class="{{ 'plus' if totals[m.id] > 0 else 'minus' if totals[m.id] < 0 }}">
+          {{ '+' if totals[m.id] > 0 }}{{ totals[m.id]|money }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% if members %}
+<section>
+  <h2>Add an expense</h2>
+  <form method="post" action="{{ url_for('new_expense', group_id=group.id) }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>What for <input name="description" maxlength="60" required></label>
+    <label>Amount <input name="amount" inputmode="decimal" required></label>
+    <label>Paid by
+      <select name="payer">
+        {% for m in members %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <fieldset>
+      <legend>Shared by</legend>
+      {% for m in members %}
+        <label class="check"><input type="checkbox" name="participants" value="{{ m.id }}" checked> {{ m.name }}</label>
+      {% endfor %}
+    </fieldset>
+    <button>Add expense</button>
+  </form>
+</section>
+{% endif %}
+
+<section>
+  <h2>Settle up</h2>
+  <ul class="list">
+    {% for debtor, creditor, cents in payments %}
+      <li>
+        <span><b>{{ names[debtor] }}</b> pays <b>{{ names[creditor] }}</b> {{ cents|money }}</span>
+        <form method="post" action="{{ url_for('record_payment', group_id=group.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="debtor" value="{{ debtor }}">
+          <input type="hidden" name="creditor" value="{{ creditor }}">
+          <input type="hidden" name="cents" value="{{ cents }}">
+          <button class="quiet">Mark paid</button>
+        </form>
+      </li>
+    {% else %}
+      <li>Everyone is settled up.</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section>
+  <h2>History</h2>
+  <ul class="list">
+    {% for e in expenses %}
+      <li>
+        <span>{{ e.description }} · {{ e.cents|money }}<br>
+          <small>{{ e.payer }} paid for {{ e.participants }}</small></span>
+        <form method="post" action="{{ url_for('delete_expense', group_id=group.id, expense_id=e.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="quiet">Delete</button>
+        </form>
+      </li>
+    {% else %}
+      <li>No expenses yet.</li>
+    {% endfor %}
+  </ul>
+  <p><a href="{{ url_for('export_csv', group_id=group.id) }}">Download CSV</a></p>
+</section>
+{% endblock %}
